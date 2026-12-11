@@ -666,19 +666,18 @@ function plant(parent, x, z, big = true, y = 0) {
 function deskLamp(g, style) {
   const lampMat = glow('#000000', 1.4);
   const l = new THREE.Group(); l.position.set(-0.64, 0.79, -0.24); g.add(l);
-  if (style === 0) { // architectenlamp: voet, schuine arm, kap met gloeiende onderkant
+  if (style === 0) { // architectenlamp: voet, schuine arm, dunne zwarte rand om een gloeiende kap
     box(l, 0.14, 0.02, 0.14, C.frame, 0, 0.01, 0);
     const arm = box(l, 0.025, 0.3, 0.025, C.frame, 0.03, 0.16, 0); arm.rotation.z = -0.25;
-    box(l, 0.16, 0.06, 0.12, C.frame, 0.1, 0.32, 0);
-    box(l, 0.13, 0.01, 0.09, '#000', 0.1, 0.285, 0, { material: lampMat, cast: false });
+    box(l, 0.17, 0.02, 0.13, C.frame, 0.1, 0.355, 0);
+    box(l, 0.15, 0.07, 0.11, '#000', 0.1, 0.31, 0, { material: lampMat });
   } else if (style === 1) { // bol op een witte voet
     box(l, 0.12, 0.03, 0.12, '#f2f2f2', 0, 0.015, 0);
     box(l, 0.13, 0.13, 0.13, '#000', 0, 0.1, 0, { material: lampMat });
   } else { // ledbalk: dunne paal met een lichtlat
     box(l, 0.12, 0.02, 0.12, C.steel, 0, 0.01, 0);
     box(l, 0.02, 0.3, 0.02, C.steel, 0, 0.16, 0);
-    box(l, 0.04, 0.03, 0.3, C.steel, 0.01, 0.315, 0.06);
-    box(l, 0.03, 0.01, 0.26, '#000', 0.01, 0.298, 0.06, { material: lampMat, cast: false });
+    box(l, 0.07, 0.07, 0.3, '#000', 0.01, 0.33, 0.06, { material: lampMat }); // de hele lichtlat gloeit
   }
   return lampMat;
 }
