@@ -612,7 +612,7 @@ function drawCatBubble(cam, dt) {
   if (!on('cat')) { catBubble.hidden = true; return; }
   catMeow = Math.max(0, catMeow - dt);
   const phase = (performance.now() / 1000) % 7;
-  const text = catMeow > 0 ? 'miauw!' : (cat.petT || 0) > 0 ? 'prrr…' : cat.mode === 'sleep' && phase < 3 ? 'z'.repeat(1 + Math.floor(phase)) : null;
+  const text = catMeow > 0 ? 'grom!' : (cat.petT || 0) > 0 ? 'brmm…' : cat.mode === 'sleep' && phase < 3 ? 'z'.repeat(1 + Math.floor(phase)) : null;
   const visible = !!text && (!focus || focus.kind === 'fp');
   catBubble.hidden = !visible;
   if (!visible) return;
@@ -1772,7 +1772,7 @@ function showCard(target, mx, my) {
   if (!target) { cardEl.hidden = true; return; }
   let html;
   if (target.kind === 'cat') {
-    cardEl.innerHTML = '<div class="n">De kantoorkat</div><div class="m">Slaapt op de boekenkast, zoals altijd</div><div class="hint">Klik om te aaien</div>';
+    cardEl.innerHTML = '<div class="n">De kantoorijsbeer</div><div class="m">Slaapt op de boekenkast, zoals altijd</div><div class="hint">Klik om te aaien</div>';
     cardEl.hidden = false;
     cardEl.style.left = Math.min(innerWidth - 312, mx + 16) + 'px';
     cardEl.style.top = Math.min(innerHeight - cardEl.offsetHeight - 12, my + 16) + 'px';
@@ -1805,7 +1805,7 @@ function showCard(target, mx, my) {
     return;
   }
   if (target.kind === 'awards') {
-    cardEl.innerHTML = '<div class="n">Kantoorprijzen</div><div class="m">Koffieleut, beste meekijker, pingpong-, pool- en dartskampioen, kattenvriend en meer</div><div class="hint">Klik om in te zoomen</div>';
+    cardEl.innerHTML = '<div class="n">Kantoorprijzen</div><div class="m">Koffieleut, beste meekijker, pingpong-, pool- en dartskampioen, berenvriend en meer</div><div class="hint">Klik om in te zoomen</div>';
     cardEl.hidden = false;
     cardEl.style.left = Math.min(innerWidth - 312, mx + 16) + 'px';
     cardEl.style.top = Math.min(innerHeight - cardEl.offsetHeight - 12, my + 16) + 'px';
@@ -2705,19 +2705,21 @@ function catSpots() {
 }
 function buildCat(parent) {
   const g = new THREE.Group(); parent.add(g);
-  const fur = '#e8913a', dark = '#b8652a';
+  // een ijsbeer: wit, ronde oortjes, snuit met zwarte neus, kort staartje
+  const fur = '#f4f3ec', shade = '#dcdbd0', black = '#1c1c1c';
   const body = new THREE.Group(); g.add(body);
-  const torso = box(body, 0.2, 0.15, 0.36, fur, 0, 0.075, 0);
-  box(body, 0.2, 0.02, 0.06, dark, 0, 0.152, 0.05, { cast: false }); box(body, 0.2, 0.02, 0.05, dark, 0, 0.152, -0.08, { cast: false });
-  const head = new THREE.Group(); head.position.set(0, 0.08, 0.2); body.add(head);
+  const torso = box(body, 0.24, 0.17, 0.38, fur, 0, 0.085, 0);
+  box(body, 0.2, 0.03, 0.2, shade, 0, 0.17, -0.06, { cast: false }); // schouderbult
+  const head = new THREE.Group(); head.position.set(0, 0.09, 0.21); body.add(head);
   box(head, 0.16, 0.13, 0.14, fur, 0, 0, 0);
-  box(head, 0.04, 0.05, 0.03, dark, -0.05, 0.085, -0.01); box(head, 0.04, 0.05, 0.03, dark, 0.05, 0.085, -0.01);
-  const eyes = [box(head, 0.04, 0.012, 0.01, '#3a2210', -0.035, 0.01, 0.072, { cast: false }), box(head, 0.04, 0.012, 0.01, '#3a2210', 0.035, 0.01, 0.072, { cast: false })];
-  box(head, 0.03, 0.02, 0.01, '#ff9fb0', 0, -0.02, 0.072, { cast: false });
-  const tail = new THREE.Group(); tail.position.set(0.07, 0.04, -0.18); body.add(tail);
-  box(tail, 0.05, 0.05, 0.26, fur, 0, 0, -0.12); box(tail, 0.055, 0.055, 0.06, dark, 0, 0, -0.24);
+  box(head, 0.09, 0.07, 0.06, shade, 0, -0.025, 0.09); // snuit
+  box(head, 0.035, 0.025, 0.015, black, 0, -0.005, 0.125, { cast: false }); // neus
+  box(head, 0.035, 0.035, 0.025, fur, -0.06, 0.075, -0.02); box(head, 0.035, 0.035, 0.025, fur, 0.06, 0.075, -0.02);
+  const eyes = [box(head, 0.025, 0.012, 0.01, black, -0.04, 0.025, 0.072, { cast: false }), box(head, 0.025, 0.012, 0.01, black, 0.04, 0.025, 0.072, { cast: false })];
+  const tail = new THREE.Group(); tail.position.set(0, 0.11, -0.19); body.add(tail);
+  box(tail, 0.06, 0.05, 0.05, fur, 0, 0, -0.01);
   const legs = [];
-  for (const [x, z] of [[-0.06, 0.12], [0.06, 0.12], [-0.06, -0.12], [0.06, -0.12]]) { const l = new THREE.Group(); l.position.set(x, 0.12, z); g.add(l); box(l, 0.05, 0.12, 0.05, fur, 0, -0.06, 0); legs.push(l); }
+  for (const [x, z] of [[-0.07, 0.13], [0.07, 0.13], [-0.07, -0.13], [0.07, -0.13]]) { const l = new THREE.Group(); l.position.set(x, 0.12, z); g.add(l); box(l, 0.07, 0.12, 0.07, fur, 0, -0.06, 0); legs.push(l); }
   const meshes = [];
   g.traverse((m) => { if (m.isMesh) { m.userData.pick = { kind: 'cat' }; meshes.push(m); } });
   wallPickables.push(...meshes);
@@ -2843,7 +2845,7 @@ function drawAwards() {
     ['🏓', 'Pingpongkampioen', topOf('pong'), (e) => `${e.n}× gewonnen${lastPong ? ` (laatste: ${lastPong.score})` : ''}`],
     ['🎱', 'Poolkampioen', topOf('pool'), (e) => `${e.n}× gewonnen${lastPool ? ` (laatste: ${lastPool})` : ''}`],
     ['🎯', 'Dartskampioen', topOf('darts'), (e) => `${e.n}× gewonnen${topOf('dartsHigh') ? ` (beste beurt: ${topOf('dartsHigh').n})` : ''}`],
-    ['🐈', 'Kattenvriend', topOf('cat'), (e) => `${e.n}× de kat geaaid`],
+    ['🐻‍❄️', 'Berenvriend', topOf('cat'), (e) => `${e.n}× de ijsbeer geaaid`],
     ['🍟', 'Snackkoning', topOf('snack'), (e) => `${e.n} snack${e.n > 1 ? 's' : ''}`],
     ['⌨️', 'Harde werker', worker, (e) => `${ago(e.ms)} getypt`],
     ['🏢', 'Langst op kantoor', oldest && { name: oldest.name, at: oldest.startedAt }, (e) => `sinds ${hm(e.at)}`],
@@ -3918,26 +3920,26 @@ function petCat(a) {
     const d = new THREE.Vector2(FW / 2 - top.x, FD / 2 - top.z).normalize(); spot = { x: top.x + d.x * 0.5, z: top.z + d.y * 0.5 };
   }
   SPOT.cat = { ...spot, face: faceTo(spot, top) };
-  a.runSteps([{ spot: 'cat', pose: 'pet', dur: rand(6, 9), busy: true, label: 'aait de kat',
+  a.runSteps([{ spot: 'cat', pose: 'pet', dur: rand(6, 9), busy: true, label: 'aait de ijsbeer',
     onStart: (ag) => {
       if (cat.spot !== s || cat.mode !== 'sleep') { ag.actTimer = 0; return; } // kat is al weg
-      ag.catH = top.y; bump('cat', ag); ag.sayLine(pick(['hoi poes', 'wie is er lief?', 'goed geslapen?', 'poes poes']), 2);
+      ag.catH = top.y; bump('cat', ag); ag.sayLine(pick(['hoi beer', 'wie is er lief?', 'goed geslapen?', 'brr, wat koud']), 2);
     },
     tick(ag) { if (on('cat') && cat.spot === s && cat.mode === 'sleep') cat.petT = 0.6; else ag.actTimer = 0; },
-    onEnd: (ag) => { addXp(ag, 2); if (Math.random() < 0.6) ag.sayLine(pick(['zo zacht', 'lieve kat', 'hij spint!']), 2); } }], 'loopt naar de kat');
+    onEnd: (ag) => { addXp(ag, 2); if (Math.random() < 0.6) ag.sayLine(pick(['zo zacht', 'lieve beer', 'hij bromt!']), 2); } }], 'loopt naar de ijsbeer');
 }
 function playWithCat(a) {
   SPOT.cat = { ...PLAY_AT, face: -Math.PI / 2 };
   const game = { rounds: 0, phase: 'wait', wait: 25, delay: 0 };
-  a.runSteps([{ spot: 'cat', kind: 'catplay', pose: 'stand', dur: 1e9, busy: true, label: 'speelt met de kat',
+  a.runSteps([{ spot: 'cat', kind: 'catplay', pose: 'stand', dur: 1e9, busy: true, label: 'speelt met de ijsbeer',
     onStart: (ag) => {
       if (cat.mode !== 'sleep') { ag.actTimer = 0; return; }
-      ag.sayLine(pick(['poes! kom spelen!', 'pss pss pss', 'kijk eens wat ik heb!']), 2.2);
+      ag.sayLine(pick(['beer! kom spelen!', 'hier, beertje!', 'kijk eens wat ik heb!']), 2.2);
       const c = { x: PLAY_AT.x - 0.75, z: PLAY_AT.z };
       catGo({ name: 'play', play: true, top: { ...c, y: 0 }, floor: c, face: Math.PI / 2 });
     },
     tick(ag, dt) { updateCatPlay(game, ag, dt); },
-    onEnd: (ag) => endCatPlay(game, ag), onCancel: (ag) => endCatPlay(game, ag) }], 'roept de kat');
+    onEnd: (ag) => endCatPlay(game, ag), onCancel: (ag) => endCatPlay(game, ag) }], 'roept de ijsbeer');
 }
 function yarnTarget(ag) {
   for (let i = 0; i < 8; i++) {
@@ -3982,7 +3984,7 @@ function updateCatPlay(game, ag, dt) {
     yarn.rotation.x += dt * 12;
     if (game.phase === 'back' && r.t >= 1) {
       game.rounds++;
-      if (game.rounds >= 3) { ag.sayLine(pick(['goed gespeeld, poes', 'moe hè?', 'zo, genoeg']), 2.2); ag.actTimer = 0; }
+      if (game.rounds >= 3) { ag.sayLine(pick(['goed gespeeld, beer', 'moe hè?', 'zo, genoeg']), 2.2); ag.actTimer = 0; }
       else { game.phase = 'throw'; game.delay = 1.0; ag.pose = 'stand'; }
     }
   }
@@ -4466,7 +4468,7 @@ const SETTINGS_SPEC = [
     ['spills', 'Knoeien met koffie en eten', null, null, 'roomba'],
   ]],
   ['Kantoor', [
-    ['cat', 'De kat'],
+    ['cat', 'De ijsbeer'],
     ['aquarium', 'Aquarium', 'een visje per gemergde PR van deze week'],
     ['commitTree', 'Commitboom', 'een blaadje per commit van vandaag'],
     ['drill', 'Brandoefening bij 100% limiet', 'zwaailichten, iedereen naar de verzamelplaats tot de reset'],
