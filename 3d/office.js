@@ -767,6 +767,9 @@ function buildDesk(parent, i) {
   box(holo, 0.1, 0.42, 0.1, '#000', 0, 0, 0, { material: holoMat, cast: false, receive: false });
   box(holo, 0.42, 0.1, 0.1, '#000', 0, 0, 0, { material: holoMat, cast: false, receive: false });
   holo.visible = false;
+  // blauwe ruit boven het bureau: je klikte erop en het venster komt zo naar voren
+  const beacon = new THREE.Mesh(new THREE.OctahedronGeometry(0.16), new THREE.MeshBasicMaterial({ color: '#7fc8ff', transparent: true, opacity: 0.95 }));
+  beacon.position.set(0, 1.5, 0); beacon.visible = false; g.add(beacon);
   // rode ring als iemand op je wacht
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.7, 28), new THREE.MeshBasicMaterial({ color: C.red, transparent: true, opacity: 0.8, side: THREE.DoubleSide }));
   ring.rotation.x = -Math.PI / 2; ring.position.set(0.3, 0.02, -0.8); ring.visible = false; g.add(ring);
@@ -777,7 +780,7 @@ function buildDesk(parent, i) {
   SPOT['kibitz' + i] = { ...kib, face: faceTo(kib, { x: x - 0.05, z: z + 0.05 }) };
   obstacles.push([x - 0.82, z - 0.42, x + 0.82, z + 0.42]);
   const desk = {
-    index: i, x, z, group: g, hinge, logoMat, screenMat, screenView, lampMat, mug, holo, ring, plate, plateMesh,
+    index: i, x, z, group: g, hinge, logoMat, screenMat, screenView, lampMat, mug, holo, beacon, switchUntil: 0, ring, plate, plateMesh,
     seat: { x, z: z - 0.78 }, standSpot: { x: x + 0.62, z: z - 0.7 },
     occupant: null, plateText: null, lid: -Math.PI / 2,
   };
@@ -1668,6 +1671,9 @@ function updateDesks(dt, t) {
     const blinkOn = st === 'coffee' || (t * 2.2) % 2 < 1.3;
     d.lampMat.emissive.set(on('lamp') && st && blinkOn ? STATE_COLOR[st] : '#000000');
     d.mug.visible = on('deskMug') && !!ag && !(ag.itemKind === 'mug');
+    const switching = Date.now() < d.switchUntil;
+    d.beacon.visible = switching;
+    if (switching) { d.beacon.rotation.y = t * 6; d.beacon.position.y = 1.5 + Math.sin(t * 8) * 0.08; }
     d.holo.visible = on('holo') && d === firstFree;
     if (d.holo.visible) { d.holo.rotation.y = t * 1.6; d.holo.position.y = 1.35 + Math.sin(t * 2.4) * 0.06; }
     d.ring.visible = on('ring') && !!ag && ag.state === 'waiting' && !ag.leaving;
@@ -1801,6 +1807,9 @@ function toast(text, bad) {
 }
 async function focusSession(s) {
   if (DEMO) return toast(`In de demo opent er niets. Echt zou nu de terminal van ${shortName(s.name)} naar voren komen.`);
+  const desk = desks.find((d) => d.occupant === s.id);
+  if (desk) desk.switchUntil = Date.now() + 2500;
+  toast(`Op weg naar ${shortName(s.name)}…`);
   try {
     const res = await (await fetch(`/api/focus?pid=${s.pid}`, { method: 'POST', headers: { 'x-pixelkantoor': '1' } })).json();
     if (res.ok) toast(res.tab && res.tab.startsWith('tabblad gekozen') ? `Naar voren: ${res.title} (${res.tab}).` : `Naar voren: ${res.title}. Het terminaltabblad kies je daar zelf.`);

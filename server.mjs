@@ -9,8 +9,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFile } from 'node:child_process';
-import { listProcesses, focusWindow, openNewSession } from './platform.mjs';
-import { t3Thread } from './t3.mjs';
+import { listProcesses, focusWindow, openNewSession, openUrl, raiseApp } from './platform.mjs';
+import { t3Thread, t3Available, t3ThreadLink, t3NewThreadLink, T3_APP_ID } from './t3.mjs';
 
 // Schone omgeving: is de server gestart vanuit een Claude Code-sessie, dan erft hij o.a. NO_COLOR=1
 // en CLAUDE_CODE_*-variabelen. Die zouden doorlekken naar nieuwe sessies (geen kleur, en de nieuwe
@@ -672,6 +672,15 @@ function focusSession(req, res) {
   const pid = Number(new URL(req.url, 'http://x').searchParams.get('pid'));
   const session = snapshot().sessions.find((s) => s.pid === pid);
   if (!session) return reply(404, { ok: false, error: 'sessie niet gevonden' });
+  // Een T3-chat openen we in T3 zelf; dat werkt ook tussen twee beurten, als er geen proces is.
+  const t3 = t3Thread(session.id);
+  if (t3) {
+    raiseApp(T3_APP_ID); // venster meteen naar voren; de link zelf heeft ruim een seconde nodig
+    return openUrl(t3ThreadLink(t3.threadId), (err) => {
+      if (err) return reply(500, { ok: false, error: 'T3 openen mislukt' });
+      reply(200, { ok: true, host: 'T3 Code', title: t3.title, tab: 'tabblad gekozen (T3-chat)' });
+    });
+  }
   // Een naam die alleen uit de map is afgeleid (documents-49) staat nergens op een tabblad.
   const name = session.nameSource !== 'derived' ? session.name : '';
   focusWindow({ pid, folder: session.folder, name }, (err, result) => {
@@ -693,7 +702,7 @@ function serveStatic(req, res) {
   fs.createReadStream(file).pipe(res);
 }
 
-// Klik op de lege plek: nieuwe terminal met claude in Documenten (of de thuismap als die er niet is).
+// Klik op de lege plek: nieuwe chat in T3 Code, of een terminal met claude in Documenten (of de thuismap).
 const DOCUMENTS = fs.existsSync(path.join(os.homedir(), 'Documents')) ? path.join(os.homedir(), 'Documents') : os.homedir();
 let lastNew = 0;
 function newSession(req, res) {
@@ -701,6 +710,14 @@ function newSession(req, res) {
   if (req.headers['x-pixelkantoor'] !== '1') return reply(403, { ok: false, error: 'geweigerd' });
   if (Date.now() - lastNew < 3000) return reply(429, { ok: false, error: 'even geduld' });
   lastNew = Date.now();
+  // Met T3 Code geïnstalleerd: het nieuwe-chatscherm van T3. Anders een terminal met claude.
+  if (t3Available()) {
+    raiseApp(T3_APP_ID);
+    return openUrl(t3NewThreadLink(), (err) => {
+      if (err) return reply(500, { ok: false, error: 'T3 openen mislukt' });
+      reply(200, { ok: true, terminal: 'T3 Code' });
+    });
+  }
   openNewSession(DOCUMENTS, (err, terminal) => {
     if (err) return reply(500, { ok: false, error: `terminal starten mislukt (${err.message})` });
     reply(200, { ok: true, terminal });

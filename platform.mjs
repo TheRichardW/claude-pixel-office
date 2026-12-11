@@ -95,6 +95,19 @@ function focusSway({ pid, folder, name }, cb) {
   });
 }
 
+// Opent een link (bijv. t3code://...) met het programma dat het systeem ervoor heeft.
+export function openUrl(url, cb) {
+  const [cmd, args] = IS_WIN ? ['cmd', ['/c', 'start', '""', url]] : process.platform === 'darwin' ? ['open', [url]] : ['xdg-open', [url]];
+  const child = spawn(cmd, args, { detached: true, stdio: 'ignore', windowsHide: true });
+  child.on('error', (err) => cb(err));
+  child.on('spawn', () => { child.unref(); cb(null); });
+}
+
+// Haalt een app meteen naar voren (alleen onder sway); handig omdat een geopende link dat niet altijd doet.
+export function raiseApp(appId) {
+  if (process.env.SWAYSOCK) execFile('swaymsg', [`[app_id="${appId}"] focus`], () => {});
+}
+
 // Terminals die we kennen, met hoe je ze in een map met een commando start.
 const TERMINALS = [
   ['foot', (dir) => ['-D', dir, 'claude']],

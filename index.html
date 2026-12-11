@@ -260,6 +260,7 @@ function toast(text, bad) {
 
 async function focusDesk(d) {
   if (DEMO || !d.data) return toast('In de demo opent er niets.');
+  toast('Op weg naar het venster…');
   try {
     const r = await fetch(`/api/focus?pid=${d.data.pid}`, { method: 'POST', headers: { 'x-pixelkantoor': '1' } });
     const res = await r.json();
