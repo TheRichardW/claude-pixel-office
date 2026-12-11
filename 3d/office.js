@@ -18,6 +18,7 @@ const C = {
   oak: '#c58b4f', oakLight: '#d9a066', oakDark: '#8b5a2b', oakFront: '#a0693a', brass: '#e8c25a',
   green: '#5fd35f', amber: '#f0b03c', red: '#ff4d4d', steel: '#9aa3b5', steelLight: '#c8d0e0',
   plant: '#4caf50', plantDark: '#3d8f40', pot: '#b5563a', base: '#3b2c22',
+  deskTop: '#ece6da', deskEdge: '#cfc7b8', frame: '#23252c', panel: '#3a3f4b', seat: '#2b2f38', mesh: '#454c5c',
 };
 const STATE_COLOR = { working: C.green, coffee: C.amber, waiting: C.red };
 const STATE_TEXT = { working: 'typt', coffee: 'pauze', waiting: 'wacht op jou' };
@@ -661,20 +662,68 @@ function plant(parent, x, z, big = true, y = 0) {
   }
 }
 
+// Bureaulampen: het lichtgevende deel (lampMat) gloeit in de statuskleur van de sessie.
+function deskLamp(g, style) {
+  const lampMat = glow('#000000', 1.4);
+  const l = new THREE.Group(); l.position.set(-0.64, 0.79, -0.24); g.add(l);
+  if (style === 0) { // architectenlamp: voet, schuine arm, kap met gloeiende onderkant
+    box(l, 0.14, 0.02, 0.14, C.frame, 0, 0.01, 0);
+    const arm = box(l, 0.025, 0.3, 0.025, C.frame, 0.03, 0.16, 0); arm.rotation.z = -0.25;
+    box(l, 0.16, 0.06, 0.12, C.frame, 0.1, 0.32, 0);
+    box(l, 0.13, 0.01, 0.09, '#000', 0.1, 0.285, 0, { material: lampMat, cast: false });
+  } else if (style === 1) { // bol op een witte voet
+    box(l, 0.12, 0.03, 0.12, '#f2f2f2', 0, 0.015, 0);
+    box(l, 0.13, 0.13, 0.13, '#000', 0, 0.1, 0, { material: lampMat });
+  } else { // ledbalk: dunne paal met een lichtlat
+    box(l, 0.12, 0.02, 0.12, C.steel, 0, 0.01, 0);
+    box(l, 0.02, 0.3, 0.02, C.steel, 0, 0.16, 0);
+    box(l, 0.04, 0.03, 0.3, C.steel, 0.01, 0.315, 0.06);
+    box(l, 0.03, 0.01, 0.26, '#000', 0.01, 0.298, 0.06, { material: lampMat, cast: false });
+  }
+  return lampMat;
+}
+function deskPlant(g, style) {
+  const p = new THREE.Group(); p.position.set(0.64, 0.79, -0.24); g.add(p);
+  if (style === 0) { // vetplantje in een witte bak
+    box(p, 0.18, 0.08, 0.18, '#f2f2f2', 0, 0.04, 0);
+    box(p, 0.14, 0.04, 0.06, '#7cbf8a', 0, 0.1, 0); box(p, 0.06, 0.04, 0.14, '#7cbf8a', 0, 0.1, 0);
+    box(p, 0.08, 0.05, 0.08, '#5ea86e', 0, 0.12, 0); box(p, 0.03, 0.03, 0.03, '#ff9fb0', 0, 0.16, 0, { cast: false });
+  } else if (style === 1) { // vrouwentong: hoge rechte bladeren in een grijze pot
+    box(p, 0.15, 0.14, 0.15, '#5d6470', 0, 0.07, 0);
+    for (const [x, z, h] of [[-0.03, 0, 0.3], [0.03, 0.02, 0.38], [0, -0.03, 0.26], [0.04, -0.02, 0.22]]) {
+      box(p, 0.035, h, 0.02, '#3f7d47', x, 0.14 + h / 2, z); box(p, 0.037, h * 0.6, 0.022, '#b8c96a', x, 0.14 + h * 0.3, z, { cast: false });
+    }
+  } else { // cactus met een bloemetje in een terracotta pot
+    box(p, 0.14, 0.12, 0.14, C.pot, 0, 0.06, 0);
+    box(p, 0.07, 0.22, 0.07, '#4f9a55', 0, 0.23, 0);
+    box(p, 0.05, 0.08, 0.05, '#4f9a55', 0.06, 0.22, 0); box(p, 0.04, 0.06, 0.04, '#4f9a55', 0.075, 0.28, 0);
+    box(p, 0.04, 0.03, 0.04, '#ff5d8f', 0, 0.355, 0, { cast: false });
+  }
+}
+function deskMouse(g, style) {
+  const m = new THREE.Group(); m.position.set(-0.4, 0.79, -0.07); g.add(m);
+  if (style === 1) box(m, 0.2, 0.006, 0.18, '#2b2f38', 0, 0.003, 0, { cast: false }); // muismat
+  if (style === 2) box(m, 0.2, 0.006, 0.18, '#3f6fb5', 0, 0.003, 0, { cast: false });
+  const col = ['#1c1c22', '#f2f2f2', '#9aa3b5'][style];
+  box(m, 0.06, 0.03, 0.09, col, 0, 0.02, 0);
+  box(m, 0.005, 0.006, 0.04, style === 0 ? '#3a3a44' : '#555', 0, 0.037, 0.02, { cast: false }); // scheidslijn knoppen
+}
+
 function buildDesk(parent, i) {
   const col = i % COLS, row = Math.floor(i / COLS);
   const x = 1.9 + col * 2.45, z = 2.7 + row * 3.2;
   const g = new THREE.Group(); g.position.set(x, 0, z); parent.add(g);
   const pickables = [];
   const add = (m) => { pickables.push(m); return m; };
-  add(box(g, 1.6, 0.06, 0.8, C.oak, 0, 0.75, 0));
-  box(g, 1.6, 0.015, 0.8, C.oakLight, 0, 0.785, 0, { cast: false });
-  add(box(g, 0.06, 0.72, 0.76, C.oakDark, -0.77, 0.36, 0));
-  add(box(g, 0.06, 0.72, 0.76, C.oakDark, 0.77, 0.36, 0));
-  add(box(g, 1.48, 0.5, 0.04, C.oakFront, 0, 0.47, 0.36));
-  box(g, 0.42, 0.02, 0.01, C.oakDark, 0.45, 0.58, 0.385, { cast: false });
-  box(g, 0.42, 0.02, 0.01, C.oakDark, 0.45, 0.4, 0.385, { cast: false });
-  box(g, 0.08, 0.03, 0.02, C.brass, 0.45, 0.49, 0.39, { cast: false });
+  // modern bureau: licht blad, zwart stalen frame, donker voorpaneel
+  add(box(g, 1.6, 0.05, 0.8, C.deskTop, 0, 0.765, 0));
+  box(g, 1.6, 0.012, 0.8, C.deskEdge, 0, 0.736, 0, { cast: false });
+  for (const sx of [-0.74, 0.74]) {
+    for (const sz of [-0.33, 0.33]) add(box(g, 0.05, 0.72, 0.05, C.frame, sx, 0.37, sz));
+    box(g, 0.05, 0.03, 0.72, C.frame, sx, 0.015, 0);
+    box(g, 0.05, 0.04, 0.72, C.frame, sx, 0.71, 0);
+  }
+  add(box(g, 1.42, 0.36, 0.02, C.panel, 0, 0.56, 0.37));
   // naambordje op de voorkant
   const plate = canvasTexture(128, 32, () => {});
   const plateMesh = plane(g, 0.66, 0.165, new THREE.MeshBasicMaterial({ map: plate.tex }), -0.32, 0.52, 0.384);
@@ -692,22 +741,26 @@ function buildDesk(parent, i) {
   screenView.position.set(0, 0.18, -0.024); screenView.rotation.y = Math.PI; screenView.visible = false;
   hinge.add(screenView);
   hinge.rotation.x = -Math.PI / 2;
-  // statuslampje
-  box(g, 0.14, 0.03, 0.14, '#333', -0.66, 0.795, -0.24);
-  box(g, 0.03, 0.14, 0.03, '#333', -0.66, 0.86, -0.24);
-  const lampMat = glow('#000000', 1.4);
-  box(g, 0.12, 0.08, 0.12, '#000', -0.66, 0.95, -0.24, { material: lampMat });
-  // plantje en mok
-  box(g, 0.16, 0.14, 0.16, C.pot, 0.64, 0.86, -0.24);
-  box(g, 0.06, 0.2, 0.06, C.plant, 0.6, 1.02, -0.24); box(g, 0.06, 0.28, 0.06, C.plantDark, 0.67, 1.06, -0.22); box(g, 0.05, 0.16, 0.05, C.plant, 0.7, 1.0, -0.28);
+  // elk bureau een eigen mix van bureaulamp (ook het statuslampje), plant en muis: 3 x 3 = 9 combinaties
+  const lampMat = deskLamp(g, Math.floor(i / COLS) % 3);
+  deskPlant(g, i % 3);
+  deskMouse(g, (i + Math.floor(i / COLS)) % 3);
+  const mugColor = ['#f2f2f2', '#2b2f38', '#e8c25a', '#7fc8ff', '#ff7aa8'][i % 5];
   const mug = new THREE.Group(); mug.position.set(0.38, 0.79, 0.08); g.add(mug);
-  box(mug, 0.1, 0.12, 0.1, '#f2f2f2', 0, 0.06, 0); box(mug, 0.08, 0.01, 0.08, '#5b3a1e', 0, 0.121, 0, { cast: false }); box(mug, 0.03, 0.06, 0.03, '#f2f2f2', 0.065, 0.06, 0);
-  // stoel
+  box(mug, 0.1, 0.12, 0.1, mugColor, 0, 0.06, 0); box(mug, 0.08, 0.01, 0.08, '#5b3a1e', 0, 0.121, 0, { cast: false }); box(mug, 0.03, 0.06, 0.03, mugColor, 0.065, 0.06, 0);
+  // bureaustoel: zwarte mesh-rug, armleuningen, chromen kolom, vijfpootvoet op wieltjes
   const chair = new THREE.Group(); chair.position.set(0, 0, -0.78); g.add(chair);
-  add(box(chair, 0.5, 0.08, 0.5, '#5e4a34', 0, 0.45, 0));
-  add(box(chair, 0.5, 0.6, 0.08, '#4a3b2a', 0, 0.8, -0.24));
-  box(chair, 0.06, 0.4, 0.06, '#2a2a2a', 0, 0.22, 0);
-  box(chair, 0.44, 0.04, 0.08, '#2a2a2a', 0, 0.03, 0); box(chair, 0.08, 0.04, 0.44, '#2a2a2a', 0, 0.03, 0);
+  add(box(chair, 0.48, 0.07, 0.46, C.seat, 0, 0.46, 0));
+  box(chair, 0.4, 0.03, 0.4, C.frame, 0, 0.41, 0);
+  add(box(chair, 0.46, 0.58, 0.04, C.frame, 0, 0.88, -0.25));
+  box(chair, 0.38, 0.48, 0.01, C.mesh, 0, 0.88, -0.225, { cast: false });
+  box(chair, 0.06, 0.2, 0.04, C.frame, 0, 0.52, -0.25);
+  for (const sx of [-0.25, 0.25]) { box(chair, 0.04, 0.16, 0.04, C.frame, sx, 0.55, -0.04); box(chair, 0.06, 0.03, 0.24, C.seat, sx, 0.64, -0.02); }
+  cyl(chair, 0.03, 0.3, C.steel, 0, 0.25, 0, 8);
+  for (let k = 0; k < 5; k++) {
+    const a = (k / 5) * Math.PI * 2, leg = new THREE.Group(); leg.rotation.y = a; chair.add(leg);
+    box(leg, 0.05, 0.04, 0.26, C.frame, 0, 0.07, 0.13); box(leg, 0.05, 0.05, 0.05, '#111', 0, 0.025, 0.25);
+  }
   // groene plus boven de eerste vrije plek
   const holo = new THREE.Group(); holo.position.set(0, 1.35, -0.45); g.add(holo);
   const holoMat = new THREE.MeshBasicMaterial({ color: C.green, transparent: true, opacity: 0.9 });
