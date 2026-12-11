@@ -10,6 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFile } from 'node:child_process';
 import { listProcesses, focusWindow, openNewSession } from './platform.mjs';
+import { t3Thread } from './t3.mjs';
 
 // Schone omgeving: is de server gestart vanuit een Claude Code-sessie, dan erft hij o.a. NO_COLOR=1
 // en CLAUDE_CODE_*-variabelen. Die zouden doorlekken naar nieuwe sessies (geen kleur, en de nieuwe
@@ -297,12 +298,27 @@ function sessionState(meta) {
 function snapshot() {
   let files = [];
   try { files = fs.readdirSync(SESSIONS).filter((f) => /^\d+\.json$/.test(f)); } catch {}
-  const out = [];
+  const metas = new Map(); // sessionId -> nieuwste meta (T3 en --resume starten per beurt een nieuw proces)
   for (const f of files) {
     const meta = readJson(path.join(SESSIONS, f));
     if (!meta?.sessionId || !meta.pid || !alive(meta.pid)) continue;
+    if ((metas.get(meta.sessionId)?.startedAt || 0) <= (meta.startedAt || 0)) metas.set(meta.sessionId, meta);
+  }
+  const now = Date.now(), out = [];
+  for (const meta of metas.values()) {
     noteRepo(meta.cwd);
-    try { out.push(sessionState(meta)); } catch (e) { out.push({ id: meta.sessionId, name: meta.name, state: 'coffee', detail: 'onleesbaar', since: meta.startedAt, startedAt: meta.startedAt }); }
+    let s;
+    try { s = sessionState(meta); } catch (e) { s = { id: meta.sessionId, name: meta.name, state: 'coffee', detail: 'onleesbaar', since: meta.startedAt, startedAt: meta.startedAt }; }
+    lastSeen.set(s.id, { s, at: now });
+    out.push(s);
+  }
+  // T3 Code start per beurt een nieuw proces. Tussen twee beurten blijft het poppetje op pauze,
+  // tot de chat in T3 afgerond is of een half uur stil is. Andere sessies gaan meteen weg.
+  for (const [id, { s, at }] of lastSeen) {
+    if (metas.has(id)) continue;
+    const t3 = t3Thread(id);
+    if (!t3 || t3.settled || now - Math.max(at, t3.updatedAt) > LINGER_MS) { lastSeen.delete(id); continue; }
+    out.push({ ...s, state: 'coffee', detail: 'tussen twee beurten in T3', since: at, lingering: true });
   }
   out.sort((a, b) => (a.startedAt || 0) - (b.startedAt || 0));
   recordDay(out);
@@ -316,6 +332,9 @@ function snapshot() {
   return { now: Date.now(), sessions: out };
 }
 const lastLogged = new Map();
+// Hoe lang een T3-chat zonder proces nog in het kantoor blijft (minuten, via PIXEL_LINGER_MINUTES).
+const LINGER_MS = (Number(process.env.PIXEL_LINGER_MINUTES) || 30) * 60000;
+const lastSeen = new Map(); // sessionId -> { s: laatste toestand, at: laatst live gezien }
 
 // ---------- dagboek: elke statuswissel, in de eigen map data/ (de sessiebestanden blijven onaangeroerd) ----------
 const DATA = path.join(HERE, 'data');
